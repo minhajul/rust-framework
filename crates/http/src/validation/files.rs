@@ -34,7 +34,7 @@ pub(super) fn mimes(field: &Field<'_>, types: &[String]) -> Option<Message> {
                         .split('/')
                         .next()
                         .is_some_and(|detected| detected.eq_ignore_ascii_case(family)),
-                    None => kind.eq_ignore_ascii_case(detected),
+                    None => normalize(kind) == normalize(detected),
                 })
         })
     })
@@ -105,11 +105,14 @@ fn kilobytes(count: usize) -> u64 {
     u64::try_from(count).unwrap_or(u64::MAX).saturating_mul(1024)
 }
 
-fn normalize(extension: &str) -> String {
-    let extension = extension.to_ascii_lowercase();
-    if extension == "jpeg" {
-        "jpg".to_owned()
-    } else {
-        extension
+/// Maps an extension or MIME type to the name that content detection reports for the same format.
+fn normalize(kind: &str) -> String {
+    let kind = kind.to_ascii_lowercase();
+    match kind.as_str() {
+        "jpeg" => "jpg".to_owned(),
+        "tiff" => "tif".to_owned(),
+        "heic" => "heif".to_owned(),
+        "image/heic" => "image/heif".to_owned(),
+        _ => kind,
     }
 }

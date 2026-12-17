@@ -1112,9 +1112,9 @@ impl Rule {
     ///
     /// Name each type by its extension, such as `pdf` or `zip`, by its MIME type, such as
     /// `application/pdf`, or by a family of MIME types, such as `video/*`. Names ignore case, and
-    /// `jpg` and `jpeg` name the same format. The rule reads the file's content, not its name, so
-    /// it can't recognize formats without a signature, such as plain text or CSV. Use
-    /// [`Rule::extensions`] for those formats.
+    /// `jpg` and `jpeg`, `tif` and `tiff`, and `heic` and `heif` name the same format. The rule
+    /// reads the file's content, not its name, so it can't recognize formats without a signature,
+    /// such as plain text or CSV. Use [`Rule::extensions`] for those formats.
     ///
     /// ```
     /// use laravel::validation::{Rule, Rules};

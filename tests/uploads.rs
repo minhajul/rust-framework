@@ -100,6 +100,17 @@ struct Document {
 
 #[derive(serde::Deserialize, Validate)]
 #[validate(anyone)]
+struct Originals {
+    #[validate(required, mimes("heic"))]
+    photo: UploadedFile,
+    #[validate(required, mimes("image/heic"))]
+    portrait: UploadedFile,
+    #[validate(required, mimes("tiff"))]
+    scan: UploadedFile,
+}
+
+#[derive(serde::Deserialize, Validate)]
+#[validate(anyone)]
 struct AvatarChoice {
     avatar: Option<UploadedFile>,
     #[validate(required_without(avatar))]
@@ -204,6 +215,14 @@ fn app_with(configure: impl FnOnce(&mut laravel::config::Config) + 'static) -> A
                 });
                 route.post("/attachment", async |Valid(document): Valid<Document>| {
                     document.file.client_name().to_owned()
+                });
+                route.post("/originals", async |Valid(originals): Valid<Originals>| {
+                    format!(
+                        "{} {} {}",
+                        originals.photo.client_name(),
+                        originals.portrait.client_name(),
+                        originals.scan.client_name()
+                    )
                 });
                 route.post("/avatar-choice", async |Valid(choice): Valid<AvatarChoice>| {
                     let avatar = choice.avatar.as_ref().map(UploadedFile::client_name);
@@ -723,6 +742,21 @@ async fn mimes_accepts_extensions_and_mime_types() {
         .attach("file", Attachment::from_data("Just text", "notes.png"))
         .await
         .assert_invalid_messages(&[("file", "The file field must be a file of type: image/*, pdf.")]);
+}
+
+#[tokio::test]
+async fn mimes_accepts_the_common_names_of_heic_and_tiff_files() {
+    const HEIC: &[u8] = b"\0\0\0\x18ftypheic\0\0\0\0mif1heic";
+    const TIFF: &[u8] = b"II*\0\x08\0\0\0\x01\0";
+
+    app()
+        .post("/originals")
+        .attach("photo", Attachment::from_data(HEIC, "IMG_0001.HEIC"))
+        .attach("portrait", Attachment::from_data(HEIC, "IMG_0002.HEIC"))
+        .attach("scan", Attachment::from_data(TIFF, "scan.tiff"))
+        .await
+        .assert_ok()
+        .assert_see("IMG_0001.HEIC IMG_0002.HEIC scan.tiff");
 }
 
 #[tokio::test]
