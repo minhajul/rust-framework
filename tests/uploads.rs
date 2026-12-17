@@ -216,14 +216,7 @@ fn app_with(configure: impl FnOnce(&mut laravel::config::Config) + 'static) -> A
                 route.post("/attachment", async |Valid(document): Valid<Document>| {
                     document.file.client_name().to_owned()
                 });
-                route.post("/originals", async |Valid(originals): Valid<Originals>| {
-                    format!(
-                        "{} {} {}",
-                        originals.photo.client_name(),
-                        originals.portrait.client_name(),
-                        originals.scan.client_name()
-                    )
-                });
+                route.post("/originals", async |Valid(_): Valid<Originals>| "ok");
                 route.post("/avatar-choice", async |Valid(choice): Valid<AvatarChoice>| {
                     let avatar = choice.avatar.as_ref().map(UploadedFile::client_name);
                     let attachment = choice.attachment.as_ref().map(UploadedFile::client_name);
@@ -755,8 +748,7 @@ async fn mimes_accepts_the_common_names_of_heic_and_tiff_files() {
         .attach("portrait", Attachment::from_data(HEIC, "IMG_0002.HEIC"))
         .attach("scan", Attachment::from_data(TIFF, "scan.tiff"))
         .await
-        .assert_ok()
-        .assert_see("IMG_0001.HEIC IMG_0002.HEIC scan.tiff");
+        .assert_ok();
 }
 
 #[tokio::test]

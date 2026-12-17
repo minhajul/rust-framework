@@ -23,19 +23,19 @@ pub(super) fn mimes(field: &Field<'_>, types: &[String]) -> Option<Message> {
     let failure = Message::rule("mimes").with("values", types.join(", "));
     every(field, failure, |file| {
         types.iter().any(|kind| {
-            if !kind.contains('/') {
-                return file
-                    .extension()
-                    .is_some_and(|detected| normalize(kind) == normalize(detected));
-            }
-            file.content_type()
-                .is_some_and(|detected| match kind.strip_suffix("/*") {
-                    Some(family) => detected
-                        .split('/')
-                        .next()
-                        .is_some_and(|detected| detected.eq_ignore_ascii_case(family)),
-                    None => normalize(kind) == normalize(detected),
-                })
+            let kind = normalize(kind);
+            let detected = if kind.contains('/') {
+                file.content_type()
+            } else {
+                file.extension()
+            };
+            detected.is_some_and(|detected| match kind.strip_suffix("/*") {
+                Some(family) => detected
+                    .split('/')
+                    .next()
+                    .is_some_and(|detected| detected.eq_ignore_ascii_case(family)),
+                None => detected.eq_ignore_ascii_case(&kind),
+            })
         })
     })
 }
